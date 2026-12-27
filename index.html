@@ -315,7 +315,7 @@ var API_URL='https://script.google.com/macros/s/AKfycbxK4rXqErZtlXnFR_nw-oFJKDBK
 var LIST={
  status:['پاسخ داد','بی پاسخ','اشغال یا خاموش','تماس در آینده','شماره اشتباه','تکرار'],
  result:['ارسال لینک','درحال بررسی','در حال پیگیری','ثبت نام انجام شد','عدم تمایل'],
- reason:['کمبود سرمایه','بروکر دیگر','پراپ‌کار','عدم اعتماد','وقت ندارد','سایر'],
+ reason:['ضرر در معامله','لیکوید شدن','نبود وقت','نداشتن دانش یا ترس از شروع','شرایط بازار / صبر','برداشت برای نیاز شخصی','انتقال به پلتفرم دیگر','نارضایتی از خدمات','مشکل فنی یا صرافی','کمبود سرمایه','عدم اعتماد','بروکر دیگر','فعال و راضی','سایر'],  action:['جلسه منتورینگ رزرو شد','معرفی ربات مدیریت ریسک','دعوت به لایو ترید','معرفی لول 3 (پرو)','معرفی لول 4 (تریدرز کلاب)','کمک به اولین معامله','ارجاع به سرپرست','پیگیری مجدد','بدون اقدام'],
  interest:['گرم','متوسط','سرد'],
  broker:["ندارد","سایر"],
  capital:['ندارد','زیر 100','100–200','200–500','500–1000','بالای 1000'],
@@ -403,7 +403,7 @@ var SAMPLE=[['علی نمونه','09120000101','','مرحله 1',1],['مینا �
 var SL=[['landing-a','vip'],['landing-b','ig'],['landing-a','site'],['landing-b','ig'],['landing-a','site'],['landing-b','ig']];
 var SC=['200–500','','100–200','بالای 1000','','زیر 100','','','500–1000',''];
 function seed(){return SAMPLE.map(function(s,i){return norm({row:i+3,name:s[0],phone:s[1],tg:s[2],stage:s[3],hot:!!s[4],landing:SL[i][0],source:SL[i][1],capital:SC[i],nextJ:i===5?jfull(new Date()):''})})}
-function norm(l){var d={name:'',phone:'',tg:'',stage:'',hot:false,tries:0,status:'',result:'',reason:'',interest:'',broker:'',capital:'',msg:'',dur:'',nextJ:'',opened:false,convDate:'',note:'',followNote:'',callDate:'',callTime:'',startTs:'',reg:''};for(var k in d)if(l[k]==null)l[k]=d[k];if(l.nextRaw==null)l.nextRaw=l.nextJ;var p=jp(l.nextRaw);l.nextJ=p?p.d:'';l.nextT=p?p.t:'';l.tries=Number(enD(l.tries))||0;if(!l.tries&&(l.status||l.result||jp(l.callDate)))l.tries=1;return l}
+function norm(l){var d={name:'',phone:'',tg:'',stage:'',hot:false,tries:0,status:'',result:'',reason:'',action:'',interest:'',broker:'',capital:'',msg:'',dur:'',nextJ:'',opened:false,convDate:'',note:'',followNote:'',callDate:'',callTime:'',startTs:'',reg:''};for(var k in d)if(l[k]==null)l[k]=d[k];if(l.nextRaw==null)l.nextRaw=l.nextJ;var p=jp(l.nextRaw);l.nextJ=p?p.d:'';l.nextT=p?p.t:'';l.tries=Number(enD(l.tries))||0;if(!l.tries&&(l.status||l.result||jp(l.callDate)))l.tries=1;return l}
 leads=sget('ca-leads',[]);if(DEMO&&!leads.length)leads=seed();
 
 var _dev='';
@@ -740,7 +740,8 @@ function buildForm(){
  var answered=d.status==='پاسخ داد';
  if(answered||d.result){
   h+='<div class="fl">نتیجه تماس</div>'+btns('result',LIST.result,d.result,{'ثبت نام انجام شد':'good','عدم تمایل':'badc'});
-  if(d.result==='عدم تمایل')h+='<div class="fl">دلیل عدم تمایل</div>'+btns('reason',LIST.reason.filter(function(x){return x!=='سایر'}),d.reason)+'<input type="text" id="oreason" style="margin-top:8px" placeholder="دلیلش در گزینه‌ها نیست؟ اینجا بنویس" value="'+esc(d.reason&&LIST.reason.indexOf(d.reason)<0?d.reason:'')+'">';
+  if(answered)h+='<div class="fl">دلیل عدم فعالیت <span style="color:var(--bad,#d64545)">*</span></div>'+btns('reason',LIST.reason.filter(function(x){return x!=='سایر'}),d.reason)+'<input type="text" id="oreason" style="margin-top:8px" placeholder="دلیلش در گزینه‌ها نیست؟ اینجا بنویس" value="'+esc(d.reason&&LIST.reason.indexOf(d.reason)<0?d.reason:'')+'">';
+  if(answered)h+='<div class="fl">اقدام انجام‌شده</div>'+btns('action',LIST.action,d.action);
   h+='<div class="fl">میزان علاقه</div>'+btns('interest',LIST.interest,d.interest);
   h+='<div class="fl">بروکر</div>'+btns('broker',LIST.broker,d.broker);
   h+='<div class="fl">حجم سرمایه</div>'+btns('capital',LIST.capital,d.capital);
@@ -777,11 +778,11 @@ function autoSave(now){
   if(d.status==='شماره اشتباه'||d.status==='تکرار'){d.nextJ='';d.nextT='';d.nextTouched=1}
  }
  var nx=d.nextTouched?(d.nextJ?d.nextJ+(d.nextT?' '+d.nextT:''):''):cur.nextRaw;
- var fields={note:d.note,followNote:d.followNote,name:d.name,tg:d.tg,nextJ:nx,reason:d.reason,interest:d.interest,broker:d.broker,capital:d.capital};
+ var fields={note:d.note,followNote:d.followNote,name:d.name,tg:d.tg,nextJ:nx,reason:d.reason,action:d.action,interest:d.interest,broker:d.broker,capital:d.capital};
  if(meta)Object.assign(fields,{metaOnly:true,startTs:null,callDate:cur.callDate,callTime:cur.callTime,dur:cur.dur,msg:cur.msg,tries:cur.tries,status:cur.status,result:d.result});
- else Object.assign(fields,{metaOnly:false,startTs:d.startTs||'',callDate:d.callDate,callTime:d.callTime,dur:totDur(d),msg:d.msg,tries:d.newTries,status:d.status,result:d.result,reason:d.result==='عدم تمایل'?d.reason:''});
+ else Object.assign(fields,{metaOnly:false,startTs:d.startTs||'',callDate:d.callDate,callTime:d.callTime,dur:totDur(d),msg:d.msg,tries:d.newTries,status:d.status,result:d.result,reason:d.status==='پاسخ داد'?d.reason:'',action:d.status==='پاسخ داد'?(d.action||''):''});
  if(d.nextTouched&&nx)fields.clearDone=true;
- var same=['callDate','callTime','dur','msg','tries','status','result','reason','interest','broker','capital','note','followNote','name','tg'].every(function(k){return String(cur[k]==null?'':cur[k])===String(fields[k]==null?'':fields[k])})&&String(cur.nextRaw||'')===String(nx||'')&&(meta||String(cur.startTs||'')===String(fields.startTs||''));
+ var same=['callDate','callTime','dur','msg','tries','status','result','reason','action','interest','broker','capital','note','followNote','name','tg'].every(function(k){return String(cur[k]==null?'':cur[k])===String(fields[k]==null?'':fields[k])})&&String(cur.nextRaw||'')===String(nx||'')&&(meta||String(cur.startTs||'')===String(fields.startTs||''));
  if(same){updSync();return}
  var up=Object.assign({},fields);delete up.metaOnly;delete up.clearDone;if(up.startTs===null)delete up.startTs;
  Object.assign(cur,up);cur.nextRaw=nx;if(fields.clearDone)cur.done=false;norm(cur);sset('ca-leads',leads);saveDraft();
@@ -835,7 +836,7 @@ var EXEC_URL='./';
 function nextLead(){if(!cur)return null;var i=order.indexOf(cur.row);for(var k=i+1;k<order.length;k++){var l=byRow(order[k]);if(l&&(tab==='follow'||isTodo(l)))return l}return null}
 function setCallNext(){var a=$('callnext');if(!a)return;var n=nextLead();if(!n||viewAs){a.style.display='none';return}a.style.display='';a.href=isForeign(n.phone)?waLink(n.phone):('tel:'+localIR(n.phone));a.dataset.row=n.row}
 /* عدم تمایل بدون دلیل نوشته‌شده اجازهٔ رد شدن ندارد */
-function needReason(e){if(viewAs||!draft||!draft.touched||draft.result!=='عدم تمایل')return false;keep();var r=String(draft.reason||'').trim();if(r&&r!=='سایر')return false;e.preventDefault();toast('دلیل عدم تمایل را بنویس');var i=$('oreason');if(i){i.focus();i.scrollIntoView({block:'center'})}return true}
+function needReason(e){if(viewAs||!draft||!draft.touched||draft.status!=='پاسخ داد')return false;keep();var r=String(draft.reason||'').trim();if(r&&r!=='سایر')return false;e.preventDefault();toast('دلیل عدم فعالیت را انتخاب کن');var i=$('oreason');if(i){i.focus();i.scrollIntoView({block:'center'})}return true}
 function goNext(){
  var i=order.indexOf(cur.row),nx=null;
  for(var k=i+1;k<order.length;k++){var l=byRow(order[k]);if(l&&(tab==='follow'||isTodo(l))){nx=l;break}}
@@ -1150,12 +1151,12 @@ function sourceCard(S){
  return rcard('rp-src','مقایسه عادلانه: منبع و لندینگ',h+'</tbody></table></div>','هر ردیف شماره‌های هم‌جنس است.');
 }
 function reasonCard(S){
- var by={},tot=0;S.forEach(function(r,i){r.called.forEach(function(x){if(x.result!=='عدم تمایل')return;var k=x.reason||'بدون دلیل';(by[k]=by[k]||S.map(function(){return 0}))[i]++;tot++})});
+ var by={},tot=0;S.forEach(function(r,i){r.called.forEach(function(x){if(x.status!=='پاسخ داد')return;var k=x.reason||'بدون دلیل';(by[k]=by[k]||S.map(function(){return 0}))[i]++;tot++})});
  if(!tot)return '';
  var sum=function(a){return a.reduce(function(x,y){return x+y},0)},keys=Object.keys(by).sort(function(a,b){return sum(by[b])-sum(by[a])});
  var h='<div class="rp-tw"><table class="rp-dt"><thead><tr><th>دلیل</th>'+S.map(function(r){return '<th>'+esc(bFirst(r.ex))+'</th>'}).join('')+'</tr></thead><tbody>';
  keys.forEach(function(k){h+='<tr><th>'+esc(k)+'</th>'+by[k].map(function(v){return '<td>'+(v||'—')+'</td>'}).join('')+'</tr>'});
- return rcard('rp-reasons','دلیل عدم تمایل',h+'</tbody></table></div>');
+ return rcard('rp-reasons','دلیل عدم فعالیت',h+'</tbody></table></div>');
 }
 function repHtml(){
  var h='<div class="rp-top"><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[['today','امروز'],['week','این هفته'],['prev1','هفته قبل'],['prev2','2 هفته قبل'],['month','این ماه'],['all','کل'],['custom','از تاریخ تا تاریخ']].map(function(x){return '<button class="chip" data-rp="'+x[0]+'" aria-pressed="'+(REP.period===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
