@@ -218,6 +218,12 @@ body,#app,header,.card,.chip,nav,.btn,.sheet .top,.search{transition:background-
 .drow{display:flex;gap:8px;margin-top:8px}.drow>*{flex:1;min-width:0}.fsel{padding:10px 8px}
 .cal{display:inline-block;margin-top:8px;color:var(--blue);font-size:13px}
 .mini[data-go]{cursor:pointer}
+.coach{border:1.5px solid var(--yellow);border-radius:14px;padding:10px 12px;margin:12px 0;background:var(--surf)}.coach summary{font-weight:700;cursor:pointer;list-style-position:inside}.coach summary span{font-weight:400;font-size:12px;color:var(--mute);margin-right:6px}
+.ch-ang{margin:8px 0 4px}.ch-ang small{display:block;color:var(--mute);font-size:12px}.ch-prev{font-size:13px;border:1px dashed var(--ice2);border-radius:10px;padding:6px 8px;margin:6px 0;line-height:1.8}
+.ch-st{font-size:13.5px;line-height:1.9;margin:7px 0}.ch-st i{display:block;font-style:normal;font-size:11.5px;color:var(--mute)}.ch-no{font-size:12.5px;color:var(--bad,#d64545);margin:6px 0;line-height:1.8}
+.ca-row{border-top:1px solid var(--ice2);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ca-t{flex:1 1 220px;min-width:0}.ca-st{flex:0 0 130px}.ca-d{flex:1 1 100%;font-size:13px}.ca-d summary{cursor:pointer;color:var(--mute)}
+.rd-row{background:var(--surf);border:1.5px solid var(--ice2);border-radius:14px;padding:12px;margin-bottom:10px;color:var(--tx)}.rd-row.ctrl{opacity:.6}.rd-h{display:flex;justify-content:space-between;gap:8px;align-items:center}.rd-why{font-size:13px;margin:6px 0;line-height:1.8}.rd-own{margin-top:8px;width:100%}
+.pn-code{width:100%;font:11.5px/1.5 monospace;direction:ltr;text-align:left;margin-top:8px;box-sizing:border-box}.chips.adm{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
 </style>
 <style>
 /* فاصله‌گذاری گزارش */
@@ -295,6 +301,7 @@ body,#app,header,.card,.chip,nav,.btn,.sheet .top,.search{transition:background-
     <button data-tab="queue" aria-current="true"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24 11.36 11.36 0 003.56.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.02l-2.2 2.2z"/></svg></span>تماس‌ها</button>
     <button data-tab="follow"><span class="nb" id="nb"></span><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg></span>پیگیری امروز</button>
     <button data-tab="today"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h3v10H5V9zm5.5-4h3v14h-3V5zM16 13h3v6h-3v-6z"/></svg></span>امروز</button>
+    <button data-tab="radar" style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm0-14a6 6 0 00-6 6h2a4 4 0 014-4V6zm0 4a2 2 0 102 2l4.5-4.5-1.4-1.4L12.6 10.6A2 2 0 0012 10z"/></svg></span>رادار</button>
     <button data-tab="report" style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></span>گزارش</button>
   </nav>
 
@@ -463,7 +470,7 @@ function fetchLeads(quiet){
  return api({action:'leads',tab:tabName}).then(function(r){
   fetching=false;
   if(!r.ok){if(kicked(r.error)){logout();showLoginErr(r.error);return}throw new Error(r.error)}
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();LEAD=!!r.lead;coachLoad();
   var pend={};queue.forEach(function(q){if(q.tab===r.tab)pend[q.row]=q});
   leads=r.leads.map(function(l){var q=pend[l.row];if(q&&q.phone===l.phone){Object.assign(l,q.fields);delete l.nextRaw}return norm(l)});
   if(cur){var nc=byRow(cur.row);if(nc&&digits(nc.phone)===digits(cur.phone))cur=nc}
@@ -653,6 +660,7 @@ function render(){
  var sel=$('tabsel');
  if(tabs.length>1&&!adminHome){sel.style.display='';sel.innerHTML=tabs.map(function(t){return '<option'+(t===tabName?' selected':'')+'>'+esc(t)+'</option>'}).join('')}else sel.style.display='none';
  document.querySelectorAll('nav button').forEach(function(b){var r=b.dataset.tab==='report';b.style.display=adminHome?(r?'':'none'):(r&&!experts.length?'none':'')});if(tab==='report'&&!experts.length)tab='queue';
+ var rbn=document.querySelector('nav button[data-tab="radar"]');if(rbn)rbn.style.display=(LEAD&&!adminHome&&!viewAs)?'':'none';if(tab==='radar'&&!(LEAD&&!viewAs))tab='queue';
  document.querySelectorAll('nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.tab===tab)});
  var html='';
  if(tab==='queue'){
@@ -687,7 +695,10 @@ function render(){
    html+=later.length?later.map(function(l){return mini(l,l.nextJ+(l.nextT?' '+l.nextT:''))}).join(''):'<div class="empty">برای روزهای بعد چیزی ثبت نشده</div>';
   }
  }else if(tab==='report'){
-  html+=repHtml();setTimeout(function(){repLoad()},0);
+  html+=admChips();
+  if(ADM==='coach')html+=coachAdmHtml();else if(ADM==='radar')html+=radarHtml();else if(ADM==='panel')html+=panelHtml();else{html+=repHtml();setTimeout(function(){repLoad()},0)}
+ }else if(tab==='radar'){
+  html+=radarHtml();
  }else{
   var td=allRows().filter(function(l){return isToday(l.callDate)});
   var ans=td.filter(function(l){return l.status==='پاسخ داد'}).length;
@@ -717,6 +728,7 @@ function btns(key,arr,val,cls){return '<div class="opts" data-k="'+key+'">'+arr.
 function openSheet(id){
  cur=byRow(id);if(!cur)return;
  draft=JSON.parse(JSON.stringify(cur));
+ COACHSEL=pickAngle(cur);
  if(!isToday(draft.callDate)){draft.status='';draft.result='';draft.dur='';draft.msg=''}
  $('sn').textContent=cur.name||'بدون نام';var pi=pinfo(cur);$('ss').textContent=[regText(cur),pi?pi.label:'',cur.capital?('سرمایه: \u2066'+cur.capital+'\u2069'):'',cur.tg||''].filter(Boolean).join(' • ');$('sa').textContent=cur.tries?(cur.tries+' تلاش'):'تماس اول';
  buildForm();$('sheet').classList.add('open');$('sbody').scrollTop=0;
@@ -736,6 +748,7 @@ function buildForm(){
  h+='</div></div>';if(!cur.tg&&!fr)h+='<a class="cal" target="_blank" rel="noopener" href="https://t.me/+'+esc('98'+localIR(cur.phone).replace(/^0/,''))+'">'+IC.send+' امتحان تلگرام با همین شماره</a>';
  if(cur.convDate)h+='<div class="prev lv2b">🎉 این کاربر تبدیل شده</div>';
  if(cur.tries)h+='<div class="prev">آخرین تماس: '+esc([cur.callDate,cur.callTime,cur.status,cur.result].filter(Boolean).join(' • '))+'</div>';
+ h+=coachBox();
  h+='<div class="fl">وضعیت تماس</div>'+btns('status',LIST.status,d.status,{'پاسخ داد':'good','شماره اشتباه':'badc','تکرار':'badc'});
  var answered=d.status==='پاسخ داد';
  if(answered||d.result){
@@ -781,6 +794,7 @@ function autoSave(now){
  var fields={note:d.note,followNote:d.followNote,name:d.name,tg:d.tg,nextJ:nx,reason:d.reason,action:d.action,interest:d.interest,broker:d.broker,capital:d.capital};
  if(meta)Object.assign(fields,{metaOnly:true,startTs:null,callDate:cur.callDate,callTime:cur.callTime,dur:cur.dur,msg:cur.msg,tries:cur.tries,status:cur.status,result:d.result});
  else Object.assign(fields,{metaOnly:false,startTs:d.startTs||'',callDate:d.callDate,callTime:d.callTime,dur:totDur(d),msg:d.msg,tries:d.newTries,status:d.status,result:d.result,reason:d.status==='پاسخ داد'?d.reason:'',action:d.status==='پاسخ داد'?(d.action||''):''});
+ if(!meta&&COACHSEL&&d.status)fields.angle=COACHSEL.a.code;
  if(d.nextTouched&&nx)fields.clearDone=true;
  var same=['callDate','callTime','dur','msg','tries','status','result','reason','action','interest','broker','capital','note','followNote','name','tg'].every(function(k){return String(cur[k]==null?'':cur[k])===String(fields[k]==null?'':fields[k])})&&String(cur.nextRaw||'')===String(nx||'')&&(meta||String(cur.startTs||'')===String(fields.startTs||''));
  if(same){updSync();return}
@@ -852,7 +866,7 @@ function doLogin(){
   b.disabled=false;b.textContent='ورود';
   if(!r||!r.ok){code='';$('lerr').textContent=(r&&ERR[r.error])||'خطا در اتصال. دوباره امتحان کن.';return}
   sset('ca-code',code);tabName='';
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);LEAD=!!r.lead;coachLoad(true);
   sset('ca-leads',leads);sset('ca-expert',expert);sset('ca-tab',tabName);render();loadStats(true);restoreDraft();if(!$('sheet').classList.contains('open'))resumeCall();
  }).catch(function(e){b.disabled=false;b.textContent='ورود';code='';$('lerr').textContent='اتصال برقرار نشد. اینترنت را چک کن.'});
 }
@@ -872,7 +886,7 @@ function toggleMic(){
  try{rec.start();mb.classList.add('on');toast('بگو… برای توقف دوباره بزن')}catch(e){rec=null;toast('میکروفون در دسترس نیست')}
 }
 function showLoginErr(e){var le=$('lerr');if(le)le.textContent=ERR[e]||''}
-function logout(user){if(user&&!DEMO){try{api({action:'forget'})}catch(e){}}
+function logout(user){LEAD=false;COACH.at=0;RAD.rows=null;PNL.key='';if(user&&!DEMO){try{api({action:'forget'})}catch(e){}}
  stopMic();viewAs='';experts=[];sset('ca-as','');sset('ca-experts',[]);$('sheet').classList.remove('open');var lc=$('lcode');if(lc)lc.value='';var le=$('lerr');if(le)le.textContent='';expert='';tabName='';tabs=[];sset('ca-expert','');sset('ca-tab','');code='';sset('ca-code','');sset('ca-leads',[]);leads=[];if(user){queue=[];sset('ca-queue',[])}render()}
 
 document.addEventListener('click',function(e){
@@ -1199,6 +1213,123 @@ function repSave(blob,name){
  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(function(){});return}
  var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);toast('فایل آماده شد: '+name);
 }
+
+/* ===== مربی تماس، رادار ریزش، داده پنل ===== */
+var COACH={angles:[],at:0,busy:0},COACHSEL=null,LEAD=false,ADM='rep',CST={stats:null,statuses:null,panel:null};
+var RAD={rows:null,busy:0,err:'',f:'open',at:0},PNL={busy:0,key:'',panel:null,at:0};
+var RCODES=[[/فعال و راضی/,''],[/عدم تمایل|تمایل ندار|نمی.?خواه/,'TAM'],[/بازار|صبر|نوسان/,'BAZ'],[/وقت|زمان|مشغل|سر ?کار/,'VAQ'],[/ضرر|لیکوید|تجربه منفی|باخت/,'TAJ'],[/دانش|ترس|شناخت|بلد نیست|آموزش/,'SHE'],[/سرمایه|برداشت|نیاز شخصی|پول ندار/,'SAR'],[/اعتماد|نارضایتی|پلتفرم دیگر|بروکر|فنی|صرافی/,'ETM'],[/سایر|بدون دلیل|نامشخص/,'BED']];
+function rcode(r){r=String(r||'').trim();if(!r)return '';for(var i=0;i<RCODES.length;i++)if(RCODES[i][0].test(r))return RCODES[i][1];return 'BED'}
+function coachLoad(force){if(DEMO||COACH.busy||!code||(!force&&COACH.at&&Date.now()-COACH.at<600000))return;COACH.busy=1;
+ api({action:'coach'}).then(function(r){COACH.busy=0;if(!r||!r.ok)return;COACH.angles=r.angles||[];COACH.at=Date.now();if(r.stats){CST.stats=r.stats;CST.statuses=r.statuses;CST.panel=r.panel}
+  if(tab==='report'&&ADM==='coach')softRender()},function(){COACH.busy=0})}
+function prevInfo(l){var t=String(l.followNote||''),g=function(k){var m=t.match(new RegExp(k+': ([^\n]+)'));return m?m[1].trim():''};return {reason:g('دلیل قبلی'),note:g('یادداشت قبلی'),status:g('وضعیت قبلی')}}
+function coachReason(l){if(l.tries&&l.reason&&l.status==='پاسخ داد')return {r:l.reason,note:l.note};var p=prevInfo(l);if(p.reason)return {r:p.reason,note:p.note};return null}
+function pickAngle(l){
+ var cr=coachReason(l);if(!cr||!COACH.angles.length)return null;var c=rcode(cr.r);if(!c)return null;
+ var arr=COACH.angles.filter(function(a){return a.code.indexOf(c+'-')===0});if(!arr.length)return null;
+ var i=parseInt(h32(p10(l.phone)||l.name||'x',7),16)%arr.length;
+ if(l.angle){var j=-1;arr.forEach(function(a,k){if(a.code===l.angle)j=k});if(j>=0)i=isToday(l.callDate)?j:(j+1)%arr.length}
+ return {a:arr[i],reason:cr.r,note:cr.note}}
+function coachFx(x){var nm=String((cur&&cur.name)||'').split(' ')[0];return String(x||'').replace(/\[نام\]/g,nm).replace(/\[لینک\]/g,'(لینک)')}
+function coachTg(){return COACHSEL?coachFx(COACHSEL.a.tg):''}
+function coachBox(){var s=COACHSEL;if(!s)return '';var a=s.a;
+ var h='<details class="coach" open><summary>🎯 مربی تماس <span>دلیل تماس قبل: '+esc(s.reason)+'</span></summary>';
+ h+='<div class="ch-ang"><b>'+esc(a.name)+'</b><small>'+esc(a.tech)+'</small></div>';
+ if(s.note)h+='<div class="ch-prev">یادداشت تماس قبل: «'+esc(String(s.note).slice(0,240))+'»</div>';
+ [['۱. شروع',a.open],['۲. سؤال کشف',a.ask],['۳. چرا این بار فرق دارد',a.why],['۴. فقط یک پیشنهاد',a.offer],['۵. جمله بستن',a.close]].forEach(function(x){if(x[1])h+='<div class="ch-st"><i>'+x[0]+'</i>'+esc(coachFx(x[1]))+'</div>'});
+ if(a.dont)h+='<div class="ch-no">⛔ '+esc(coachFx(a.dont))+'</div>';
+ if(a.tg)h+='<button class="btn alt tmpl" id="cpcoach">'+IC.copy+' کپی پیام تلگرام این زاویه</button>';
+ return h+'</details>'}
+
+/* --- صفحه‌های مدیر --- */
+function admChips(){return '<div class="chips adm">'+[['rep','📊 گزارش'],['coach','🎯 مربی تماس'],['radar','📡 رادار ریزش'],['panel','🔌 داده پنل']].map(function(x){return '<button class="chip" data-adm="'+x[0]+'" aria-pressed="'+(ADM===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function coachAdmHtml(){coachLoad(!CST.stats);
+ if(!COACH.angles.length)return '<div class="empty">در حال خواندن زاویه‌ها…</div>';
+ var st=CST.stats||{},by={},ord=[];COACH.angles.forEach(function(a){if(!by[a.reason]){by[a.reason]=[];ord.push(a.reason)}by[a.reason].push(a)});
+ var h='<div class="rp-card"><div class="rp-ch"><b>🎯 مربی تماس</b><button class="rp-x" data-cref="1">⟳ به‌روزرسانی</button></div><div class="rp-sub">زاویه‌های «تأیید شد» و «برنده» داخل کارت تماس به کارشناس نشان داده می‌شوند؛ بقیه نه. زاویه بر اساس دلیلی انتخاب می‌شود که کاربر در تماس قبل گفته، و در تماس بعدی همان کاربر زاویه عوض می‌شود. کنار هر زاویه: تماس با آن، «پاسخ داد» و «فعال شد» (معامله بعد از تماس طبق داده پنل، یا تاریخ تبدیل).'+(CST.panel?' داده پنل: '+esc(CST.panel.day)+'.':' داده پنل هنوز نرسیده؛ «فعال شد» فعلاً فقط از تاریخ تبدیل است.')+'</div></div>';
+ ord.forEach(function(r){h+='<div class="rp-card"><div class="rp-ch"><b>'+esc(r)+'</b></div>'+by[r].map(function(a){
+  var s=st[a.code]||{calls:0,talk:0,act:0},rate=s.talk?Math.round(s.act/s.talk*100)+'٪':'—';
+  return '<div class="ca-row"><div class="ca-t"><b>'+esc(a.name)+'</b> <small dir="ltr">'+esc(a.code)+'</small><div class="rp-sub">'+esc(a.tech)+'</div><div class="rp-sub">'+s.calls+' تماس · '+s.talk+' پاسخ · '+s.act+' فعال شد · نرخ '+rate+'</div></div>'
+   +'<select class="fsel ca-st" data-ang="'+esc(a.code)+'" aria-label="وضعیت زاویه">'+(CST.statuses||['پیش‌نویس','تأیید شد','برنده','بازنشسته','رد شد']).map(function(x){return '<option'+(x===a.status?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'
+   +'<details class="ca-d"><summary>متن زاویه</summary>'+[['شروع',a.open],['سؤال کشف',a.ask],['چرا این بار فرق دارد',a.why],['پیشنهاد',a.offer],['جمله بستن',a.close],['پیام تلگرام',a.tg],['نکنید',a.dont]].map(function(x){return x[1]?'<div class="ch-st"><i>'+x[0]+'</i>'+esc(x[1])+'</div>':''}).join('')+(a.appr?'<div class="rp-sub">'+esc(a.appr)+'</div>':'')+'</details></div>'}).join('')+'</div>'});
+ return h}
+function radarLoad(force){if(DEMO||RAD.busy||!code)return;if(!force&&RAD.rows&&Date.now()-RAD.at<90000)return;RAD.busy=1;
+ api({action:'radar'}).then(function(r){RAD.busy=0;if(r&&r.ok){RAD.rows=r.radar;RAD.team=r.team;RAD.info=r.info;RAD.panel=r.panel;RAD.err='';RAD.at=Date.now()}else RAD.err=(r&&r.error)||'خطا';
+  if(tab==='radar'||(tab==='report'&&ADM==='radar'))softRender()},function(){RAD.busy=0;RAD.err='اتصال برقرار نشد';softRender()})}
+function radOwn(x){var o=String(x.owner||'').trim();return o&&!/^[—–\-]+$/.test(o)?o:''}
+function radSame(n,o){o=String(o||'').replace(/^خانم\s+/,'').trim();return !!o&&(n===o||(NAMES[n]||'')===o||n.indexOf(o)>=0)}
+function radarHtml(){radarLoad();
+ var h='<div class="rp-card"><div class="rp-ch"><b>📡 رادار ریزش</b><span><button class="rp-x" data-rref="1">⟳ به‌روزرسانی</button>'+(experts.length&&!viewAs?'<button class="rp-x" data-rrun="1">ساخت دوباره امروز</button>':'')+'</span></div>';
+ h+='<div class="rp-sub">کاربرهای فعالی که معاملاتشان افت کرده، قبل از اینکه کامل بروند. هر روز بعد از رسیدن داده پنل خودکار ساخته می‌شود: ۲۰ نفر پرخطر، حدود ۱۰٪ گروه کنترل که با آن‌ها تماس گرفته نمی‌شود. مسئول را همین‌جا انتخاب کن؛ همان لحظه به اپ همان کارشناس می‌رود.'
+  +(RAD.info?'<br>آخرین ساخت: '+esc(RAD.info.j)+' · '+RAD.info.add+' تازه از '+RAD.info.cand+' نامزد':'')+(RAD.panel?' · داده پنل: '+esc(RAD.panel.day):' · داده پنل هنوز نرسیده')+'</div>';
+ var cnt=function(k){return (RAD.rows||[]).filter(function(x){return radF(x,k)}).length};
+ h+='<div class="chips" style="margin-top:8px">'+[['open','بدون مسئول'],['own','مسئول‌دار'],['all','همه']].map(function(x){return '<button class="chip" data-rf="'+x[0]+'" aria-pressed="'+(RAD.f===x[0])+'">'+x[1]+'<span class="cnt">'+cnt(x[0])+'</span></button>'}).join('')+'</div></div>';
+ if(RAD.err&&!RAD.rows)return h+'<div class="empty">رادار دریافت نشد: '+esc(RAD.err)+'</div>';
+ if(!RAD.rows)return h+'<div class="empty">در حال خواندن رادار…</div>';
+ var arr=RAD.rows.filter(function(x){return radF(x,RAD.f)});
+ h+=arr.length?arr.map(function(x){var ctrl=/کنترل/.test(x.pri),own=radOwn(x),sug=x.mine||'';
+  var r='<div class="rd-row'+(ctrl?' ctrl':'')+'"><div class="rd-h"><b>'+esc(x.user||'—')+'</b><span class="tag">'+esc(x.pri||'')+'</span></div>';
+  r+='<div class="rp-sub"><bdi dir="ltr">'+esc(x.uid)+'</bdi>'+(x.ex?' · '+esc(x.ex):'')+(x.lvl?' · لول '+esc(x.lvl):'')+' · '+esc(x.last||x.date)+(x.phone?' · <bdi dir="ltr">'+esc(x.phone)+'</bdi>':'')+'</div>';
+  r+='<div class="rd-why">'+esc(x.why)+'</div>';
+  if(x.status)r+='<div class="rp-sub">نتیجه تماس: '+esc([x.status,x.tries?x.tries+' بار':'',x.reason,x.action].filter(Boolean).join(' · '))+'</div>';
+  if(sug)r+='<div class="rp-sub">پیشنهاد مسئول: '+esc(sug)+' ★</div>';
+  if(ctrl)r+='<div class="rp-sub">گروه کنترل؛ با او تماس گرفته نمی‌شود تا اثر تماس سنجیده شود.</div>';
+  else r+='<select class="fsel rd-own" data-row="'+x.row+'" data-uid="'+esc(x.uid)+'" aria-label="مسئول"><option value="">— بدون مسئول —</option>'+(RAD.team||[]).map(function(n){return '<option value="'+esc(n)+'"'+(radSame(n,own)?' selected':'')+'>'+esc(NAMES[n]||n)+(sug&&radSame(n,sug)?' ★':'')+'</option>'}).join('')+'</select>';
+  return r+'</div>'}).join(''):'<div class="empty">موردی نیست</div>';
+ return h}
+function radF(x,k){var ctrl=/کنترل/.test(x.pri),own=radOwn(x);return k==='all'||(k==='open'?(!own&&!ctrl):!!own)}
+function panelLoad(force){if(DEMO||PNL.busy||!code)return;if(!force&&PNL.key&&Date.now()-PNL.at<60000)return;PNL.busy=1;
+ api({action:'panelInfo'}).then(function(r){PNL.busy=0;if(r&&r.ok){PNL.key=r.key;PNL.panel=r.panel;PNL.at=Date.now()}if(tab==='report'&&ADM==='panel')softRender()},function(){PNL.busy=0})}
+function userScript(){return ['// ==UserScript==','// @name         میز تماس — ارسال داده پنل بیتفا','// @namespace    bitfa-desk','// @version      1.0',
+ '// @description  روزی یک بار، وقتی پنل باز است، خلاصه داده حجم کاربران را برای رادار ریزش و مربی تماس به اپ میز تماس می‌فرستد. چیزی دانلود نمی‌شود.',
+ '// @match        https://bitfa.io/team/*','// @grant        GM_xmlhttpRequest','// @connect      script.google.com','// @connect      script.googleusercontent.com','// ==/UserScript==',
+ '(function(){"use strict";',
+ 'var URL="'+API_URL+'",KEY="'+PNL.key+'",LK="desk-panel-push";',
+ 'var d=new Date(),f=function(x){return new Date(x).toISOString().slice(0,10)},today=f(d);',
+ 'if(localStorage.getItem(LK)===today)return;',
+ 'setTimeout(run,8000);',
+ 'function parse(t){var R=[],row=[],c="",q=false;for(var i=0;i<t.length;i++){var ch=t[i];if(q){if(ch==\'"\'){if(t[i+1]==\'"\'){c+=\'"\';i++}else q=false}else c+=ch}else if(ch==\'"\')q=true;else if(ch==","){row.push(c);c=""}else if(ch=="\\n"){row.push(c);R.push(row);row=[];c=""}else if(ch!="\\r")c+=ch}if(c||row.length){row.push(c);R.push(row)}return R}',
+ 'function num(x){return parseFloat(String(x||"").replace(/[^0-9.\\-]/g,""))||0}',
+ 'function note(m){var b=document.createElement("div");b.textContent="میز تماس: "+m;b.style.cssText="position:fixed;bottom:16px;left:16px;z-index:999999;background:#ff8a00;color:#fff;padding:10px 14px;border-radius:10px;font:13px tahoma;direction:rtl";document.body.appendChild(b);setTimeout(function(){b.remove()},10000)}',
+ 'function run(){var from=f(d-8*864e5),to=f(d-2*864e5);',
+ ' fetch("/team/?view=analytics&tab=volume&export=csv&w=custom&from="+from+"&to="+to,{credentials:"include"}).then(function(r){return r.text()}).then(function(t){',
+ '  var R=parse(t.trim());if(!R.length||String(R[0][18]).indexOf("حجم بازه")<0||String(R[0][23]).indexOf("آخرین ترید")<0){note("ستون‌های پنل عوض شده؛ چیزی فرستاده نشد. به امیر زاهدی بگویید.");return}',
+ '  var rows=[];for(var i=1;i<R.length;i++){var c=R[i];if(!c[0])continue;var v30=num(c[19]),tb=num(c[21]);if(v30<=0&&tb<10&&!c[9])continue;',
+ '   rows.push([c[0],String(c[1]||"").replace(/\\D/g,"").slice(-10),c[2]||"",c[3]||"",c[5]||"",c[6]||"",c[8]||"",String(c[9]||"").slice(0,10),num(c[18]),v30,num(c[20]),tb,String(c[22]||"").slice(0,10),String(c[23]||"").slice(0,10)])}',
+ '  GM_xmlhttpRequest({method:"POST",url:URL,headers:{"Content-Type":"text/plain;charset=utf-8"},data:JSON.stringify({action:"panelPush",key:KEY,day:today,range:from+" تا "+to,rows:rows}),',
+ '   onload:function(x){var o={};try{o=JSON.parse(x.responseText)}catch(e){}if(o.ok){localStorage.setItem(LK,today);note("داده پنل فرستاده شد: "+o.n+" کاربر · "+(o.radar||""))}else note("ارسال نشد: "+(o.error||x.status))},',
+ '   onerror:function(){note("ارسال نشد؛ اینترنت را چک کنید")}})',
+ ' }).catch(function(){note("پنل خوانده نشد؛ شاید از پنل خارج شده‌اید")})}',
+ '})();'].join('\n')}
+function panelHtml(){panelLoad();var p=PNL.panel;
+ var h='<div class="rp-card"><div class="rp-ch"><b>🔌 داده پنل بیتفا</b><button class="rp-x" data-pref="1">⟳ به‌روزرسانی</button></div>';
+ if(p){var age=Math.round((Date.now()-new Date(p.day+'T12:00:00'))/864e5);
+  h+='<div class="'+(age>=2?'mo-warn':'mo-note')+'">'+(age>=2?'⚠️ داده پنل '+age+' روز است تازه نشده. یک بار پنل bitfa.io/team را در Chrome باز کن.':'✅ داده پنل تازه است.')+' آخرین دریافت: '+esc(p.at)+' · '+p.n+' کاربر · بازه حجم '+esc(p.range||'')+'</div>'}
+ else h+='<div class="mo-warn">هنوز داده‌ای از پنل نرسیده. مراحل زیر را یک بار انجام بده.</div>';
+ h+='<div class="mo-note" style="margin-top:8px">رادار ریزش و سنجش «فعال شد» در مربی تماس به داده پنل نیاز دارند. پنل فقط با لاگین خودت باز می‌شود، برای همین یک اسکریپت کوچک در Chrome خودت نصب می‌شود که روزی یک بار، وقتی پنل باز است، خودش خلاصه داده را به اپ می‌فرستد. چیزی دانلود نمی‌شود، فیلتری عوض نمی‌شود و رمزی ذخیره نمی‌شود.</div>';
+ h+='<ol class="mo-note"><li>افزونه Tampermonkey را روی Chrome نصب کن (اگر نداری). اگر Chrome خواست، در صفحه افزونه‌ها برای Tampermonkey گزینه «Allow User Scripts» را روشن کن.</li><li>روی آیکون Tampermonkey بزن و «Create a new script» را انتخاب کن.</li><li>همه متن آن صفحه را پاک کن، متن زیر را بچسبان و Ctrl+S بزن.</li><li>پنل bitfa.io/team را باز کن؛ حدود ۱۰ ثانیه بعد پیام نارنجی «داده پنل فرستاده شد» پایین صفحه می‌آید. از آن به بعد هر روز اولین باری که پنل را باز کنی، خودکار انجام می‌شود.</li></ol>';
+ if(!PNL.key)return h+'<div class="empty">در حال آماده‌سازی…</div></div>';
+ return h+'<button class="btn" id="cpus">'+IC.copy+' کپی اسکریپت</button><textarea class="pn-code" readonly rows="8">'+esc(userScript())+'</textarea><div class="mo-note">این متن یک کلید اختصاصی دارد؛ آن را برای کسی نفرست.</div></div>'}
+
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest?e.target:null;if(!t)return;
+ if(t.closest('#cpcoach')&&COACHSEL){copyText(coachTg(),'پیام کپی شد؛ در تلگرام بفرست');return}
+ var b=t.closest('[data-adm]');if(b){ADM=b.getAttribute('data-adm');render();$('main').scrollTop=0;return}
+ if(t.closest('[data-cref]')){CST.stats=null;coachLoad(true);toast('در حال دریافت…');return}
+ b=t.closest('[data-rf]');if(b){RAD.f=b.getAttribute('data-rf');render();return}
+ if(t.closest('[data-rref]')){radarLoad(true);toast('در حال دریافت رادار…');return}
+ if(t.closest('[data-rrun]')){toast('در حال ساخت رادار… (تا یک دقیقه)');api({action:'radarRun'}).then(function(r){toast(r&&r.ok?r.msg:'نشد: '+((r&&r.error)||''));radarLoad(true)},function(){toast('اتصال برقرار نشد')});return}
+ if(t.closest('[data-pref]')){panelLoad(true);toast('در حال دریافت…');return}
+ if(t.closest('#cpus')){copyText(userScript(),'اسکریپت کپی شد؛ در Tampermonkey بچسبان');return}
+});
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.classList)return;
+ if(t.classList.contains('ca-st')){var ang=t.getAttribute('data-ang'),st=t.value;t.disabled=true;
+  api({action:'coachSet',angle:ang,status:st}).then(function(r){t.disabled=false;if(r&&r.ok){COACH.angles.forEach(function(a){if(a.code===ang)a.status=st});toast('وضعیت «'+ang+'» شد «'+st+'»')}else toast('ثبت نشد: '+((r&&r.error)||''))},function(){t.disabled=false;toast('اتصال برقرار نشد')});return}
+ if(t.classList.contains('rd-own')){var row=+t.getAttribute('data-row'),uid=t.getAttribute('data-uid'),who=t.value;t.disabled=true;
+  api({action:'radarAssign',row:row,uid:uid,owner:who}).then(function(r){t.disabled=false;
+   if(r&&r.ok){(RAD.rows||[]).forEach(function(x){if(x.row===row)x.owner=who?(String(who).split(' ').slice(-1)[0]):''});toast(who?('به '+(NAMES[who]||who)+' سپرده شد'+(r.sent?' و در اپش آمد':'')):'مسئول برداشته شد');softRender()}
+   else toast(r&&r.error==='row_moved'?'ردیف جابه‌جا شده؛ به‌روزرسانی کن':'ثبت نشد: '+((r&&r.error)||''))},function(){t.disabled=false;toast('اتصال برقرار نشد')});return}
+});
 
 function boot(){
  ['ca-queue','ca-draft'].forEach(function(k){try{if(HS[k]!=null&&store&&!store.getItem(k))store.setItem(k,JSON.stringify(HS[k]))}catch(e){}});
