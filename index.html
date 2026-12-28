@@ -224,6 +224,7 @@ body,#app,header,.card,.chip,nav,.btn,.sheet .top,.search{transition:background-
 .ca-row{border-top:1px solid var(--ice2);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ca-t{flex:1 1 220px;min-width:0}.ca-st{flex:0 0 130px}.ca-d{flex:1 1 100%;font-size:13px}.ca-d summary{cursor:pointer;color:var(--mute)}
 .rd-row{background:var(--surf);border:1.5px solid var(--ice2);border-radius:14px;padding:12px;margin-bottom:10px;color:var(--tx)}.rd-row.ctrl{opacity:.6}.rd-h{display:flex;justify-content:space-between;gap:8px;align-items:center}.rd-why{font-size:13px;margin:6px 0;line-height:1.8}.rd-own{margin-top:8px;width:100%}
 .pn-code{width:100%;font:11.5px/1.5 monospace;direction:ltr;text-align:left;margin-top:8px;box-sizing:border-box}.chips.adm{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
+.viewer [data-adm="panel"],.viewer [data-rrun]{display:none!important}.viewer .ca-st,.viewer .rd-own,.viewer #sheet .opts,.viewer #sheet input,.viewer #sheet select,.viewer #sheet textarea{pointer-events:none;opacity:.55}.viewer #ttl::after{content:' · 👁 فقط مشاهده';font-size:12px;font-weight:500;opacity:.85}
 </style>
 <style>
 /* فاصله‌گذاری گزارش */
@@ -470,7 +471,7 @@ function fetchLeads(quiet){
  return api({action:'leads',tab:tabName}).then(function(r){
   fetching=false;
   if(!r.ok){if(kicked(r.error)){logout();showLoginErr(r.error);return}throw new Error(r.error)}
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();LEAD=!!r.lead;coachLoad();
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();LEAD=!!r.lead;vwr(!!r.viewer);coachLoad();
   var pend={};queue.forEach(function(q){if(q.tab===r.tab)pend[q.row]=q});
   leads=r.leads.map(function(l){var q=pend[l.row];if(q&&q.phone===l.phone){Object.assign(l,q.fields);delete l.nextRaw}return norm(l)});
   if(cur){var nc=byRow(cur.row);if(nc&&digits(nc.phone)===digits(cur.phone))cur=nc}
@@ -866,7 +867,7 @@ function doLogin(){
   b.disabled=false;b.textContent='ورود';
   if(!r||!r.ok){code='';$('lerr').textContent=(r&&ERR[r.error])||'خطا در اتصال. دوباره امتحان کن.';return}
   sset('ca-code',code);tabName='';
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);LEAD=!!r.lead;coachLoad(true);
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);LEAD=!!r.lead;vwr(!!r.viewer);coachLoad(true);
   sset('ca-leads',leads);sset('ca-expert',expert);sset('ca-tab',tabName);render();loadStats(true);restoreDraft();if(!$('sheet').classList.contains('open'))resumeCall();
  }).catch(function(e){b.disabled=false;b.textContent='ورود';code='';$('lerr').textContent='اتصال برقرار نشد. اینترنت را چک کن.'});
 }
@@ -886,7 +887,7 @@ function toggleMic(){
  try{rec.start();mb.classList.add('on');toast('بگو… برای توقف دوباره بزن')}catch(e){rec=null;toast('میکروفون در دسترس نیست')}
 }
 function showLoginErr(e){var le=$('lerr');if(le)le.textContent=ERR[e]||''}
-function logout(user){LEAD=false;COACH.at=0;RAD.rows=null;PNL.key='';if(user&&!DEMO){try{api({action:'forget'})}catch(e){}}
+function logout(user){LEAD=false;vwr(false);COACH.at=0;RAD.rows=null;PNL.key='';if(user&&!DEMO){try{api({action:'forget'})}catch(e){}}
  stopMic();viewAs='';experts=[];sset('ca-as','');sset('ca-experts',[]);$('sheet').classList.remove('open');var lc=$('lcode');if(lc)lc.value='';var le=$('lerr');if(le)le.textContent='';expert='';tabName='';tabs=[];sset('ca-expert','');sset('ca-tab','');code='';sset('ca-code','');sset('ca-leads',[]);leads=[];if(user){queue=[];sset('ca-queue',[])}render()}
 
 document.addEventListener('click',function(e){
@@ -1215,6 +1216,9 @@ function repSave(blob,name){
 }
 
 /* ===== مربی تماس، رادار ریزش، داده پنل ===== */
+/* ناظر (فقط مشاهده): کنترل‌های ثبت و تغییر بسته می‌شوند؛ سرور هم رد می‌کند */
+function vwr(v){document.body.classList.toggle('viewer',!!v);if(v&&ADM==='panel')ADM='rep'}
+
 var COACH={angles:[],at:0,busy:0},COACHSEL=null,LEAD=false,ADM='rep',CST={stats:null,statuses:null,panel:null};
 var RAD={rows:null,busy:0,err:'',f:'open',at:0},PNL={busy:0,key:'',panel:null,at:0};
 var RCODES=[[/فعال و راضی/,''],[/عدم تمایل|تمایل ندار|نمی.?خواه/,'TAM'],[/بازار|صبر|نوسان/,'BAZ'],[/وقت|زمان|مشغل|سر ?کار/,'VAQ'],[/ضرر|لیکوید|تجربه منفی|باخت/,'TAJ'],[/دانش|ترس|شناخت|بلد نیست|آموزش/,'SHE'],[/سرمایه|برداشت|نیاز شخصی|پول ندار/,'SAR'],[/اعتماد|نارضایتی|پلتفرم دیگر|بروکر|فنی|صرافی/,'ETM'],[/سایر|بدون دلیل|نامشخص/,'BED']];
