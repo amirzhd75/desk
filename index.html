@@ -609,7 +609,8 @@ function buildReport(mode){
 }
 var filterSet=0;
 function prevCall(l){var k=p10(l.phone);if(!k)return '';var a=allRows().filter(function(x){return x.k===k&&(x.tries||x.status||x.result||jd(x.callDate))&&!(x.tab===tabName&&x.row===l.row)})[0];return a?a.tab:''}
-function fil(l,k){if(k==='new')return !l.tries&&!isConv(l)&&!prevCall(l);if(k==='retry')return l.tries&&isTodo(l);if(k==='hot')return prio(l)>0&&isTodo(l);if(k==='recent')return l.tries>0;if(k==='conv')return isConv(l);return true}
+function isProp(l){return /پراپ/.test(l.landing||'')}
+function fil(l,k){if(k==='prop')return isProp(l)&&(!l.tries||isTodo(l));if(k==='new')return !l.tries&&!isConv(l)&&!prevCall(l);if(k==='retry')return l.tries&&isTodo(l);if(k==='hot')return prio(l)>0&&isTodo(l);if(k==='recent')return l.tries>0;if(k==='conv')return isConv(l);return true}
 function isDue(l){if(!l.nextJ||closed(l))return false;var tj=jfull(new Date());if(l.nextJ>tj)return false;if(!isToday(l.callDate))return true;return l.nextJ===tj&&(l.nextT?tm(l.callTime)<l.nextT:l.status==='تماس در آینده')}
 function tm(v){var m=enD(v||'').match(/(\d{1,2}):(\d\d)/);return m?('0'+m[1]).slice(-2)+':'+m[2]:''}
 /* تایم‌ست‌های امروز از همه تب‌ها؛ done یعنی بعد از آن ساعت تماس گرفته شده */
@@ -667,8 +668,8 @@ function render(){
  if(tab==='queue'){
   if(!filterSet&&leads.length){filter=leads.some(function(l){return prio(l)&&isTodo(l)})?'hot':'new';filterSet=1}
   var cnt=function(k){return leads.filter(function(l){return fil(l,k)}).length};
-  var f=[['hot','اولویت'],['new','جدید'],['retry','تماس دوباره'],['recent','تماس‌های اخیر'],['conv','تبدیلی‌ها'],['all','همه']];
-  html+='<div class="chips">'+f.map(function(x){return '<button class="chip" data-f="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+'<span class="cnt">'+cnt(x[0])+'</span></button>'}).join('')+'</div>';
+  var f=[['hot','اولویت'],['prop','خوشامد پراپ'],['new','جدید'],['retry','تماس دوباره'],['recent','تماس‌های اخیر'],['conv','تبدیلی‌ها'],['all','همه']];
+  f=f.filter(function(x){return x[0]!=='prop'||cnt('prop')||filter==='prop'});html+='<div class="chips">'+f.map(function(x){return '<button class="chip" data-f="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+'<span class="cnt">'+cnt(x[0])+'</span></button>'}).join('')+'</div>';
   var arr=leads.filter(function(l){return matches(l,q)&&fil(l,filter)});
   arr.sort(function(a,b){if(filter==='recent'){var x=jd(a.callDate)+(a.callTime||''),y=jd(b.callDate)+(b.callTime||'');return x<y?1:(x>y?-1:a.row-b.row)}return filter==='hot'?(((a.tries?1:0)-(b.tries?1:0))||(a.tries-b.tries)||(prio(a)-prio(b))||(a.row-b.row)):(a.row-b.row)});
   order=arr.map(function(l){return l.row});
