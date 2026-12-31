@@ -225,6 +225,7 @@ body,#app,header,.card,.chip,nav,.btn,.sheet .top,.search{transition:background-
 .rd-row{background:var(--surf);border:1.5px solid var(--ice2);border-radius:14px;padding:12px;margin-bottom:10px;color:var(--tx)}.rd-row.ctrl{opacity:.6}.rd-h{display:flex;justify-content:space-between;gap:8px;align-items:center}.rd-why{font-size:13px;margin:6px 0;line-height:1.8}.rd-own{margin-top:8px;width:100%}
 .pn-code{width:100%;font:11.5px/1.5 monospace;direction:ltr;text-align:left;margin-top:8px;box-sizing:border-box}.chips.adm{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
 .viewer [data-adm="panel"],.viewer [data-rrun]{display:none!important}.viewer .ca-st,.viewer .rd-own,.viewer #sheet .opts,.viewer #sheet input,.viewer #sheet select,.viewer #sheet textarea{pointer-events:none;opacity:.55}.viewer #ttl::after{content:' · 👁 فقط مشاهده';font-size:12px;font-weight:500;opacity:.85}
+.kv{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px}.kv b{font-size:26px;font-variant-numeric:tabular-nums}.kv span{font-size:12.5px;color:var(--mute)}.kb{position:relative;height:12px;background:var(--ice2);border-radius:8px;margin:6px 0 30px}.kb-f{position:absolute;right:0;top:0;bottom:0;border-radius:8px;background:var(--acc,#f7a11a)}.kb-f.g{background:#2e9e6b}.kb-f.b{background:#3b82f6}.kb-m{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tx);opacity:.55}.kb-m em{position:absolute;top:18px;transform:translateX(50%);font-style:normal;font-size:9.5px;line-height:1.3;white-space:nowrap;color:var(--mute);text-align:center}.kn{font-size:13px;margin:4px 0}.kh{font-size:11.5px;color:var(--mute);line-height:1.8;margin-top:4px}.kt>div{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr .9fr;gap:4px;padding:7px 4px;border-bottom:1px solid var(--ice2);font-size:12.5px;align-items:center}.kt-h{font-weight:700;color:var(--mute)}.kt-t{font-weight:700}.kt small{color:var(--mute);font-size:10.5px}
 </style>
 <style>
 /* فاصله‌گذاری گزارش */
@@ -303,6 +304,7 @@ body,#app,header,.card,.chip,nav,.btn,.sheet .top,.search{transition:background-
     <button data-tab="follow"><span class="nb" id="nb"></span><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg></span>پیگیری امروز</button>
     <button data-tab="today"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h3v10H5V9zm5.5-4h3v14h-3V5zM16 13h3v6h-3v-6z"/></svg></span>امروز</button>
     <button data-tab="radar" style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm0-14a6 6 0 00-6 6h2a4 4 0 014-4V6zm0 4a2 2 0 102 2l4.5-4.5-1.4-1.4L12.6 10.6A2 2 0 0012 10z"/></svg></span>رادار</button>
+    <button data-tab="kpi" style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-7v5h2V3h-10v2h5l-6 6-4-4-8 8z"/></svg></span>عملکرد من</button>
     <button data-tab="report" style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></span>گزارش</button>
   </nav>
 
@@ -471,7 +473,7 @@ function fetchLeads(quiet){
  return api({action:'leads',tab:tabName}).then(function(r){
   fetching=false;
   if(!r.ok){if(kicked(r.error)){logout();showLoginErr(r.error);return}throw new Error(r.error)}
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();LEAD=!!r.lead;vwr(!!r.viewer);coachLoad();
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;if(r.experts){experts=r.experts;sset('ca-experts',experts)}checkVer(r.ver);srvTheme(r.theme);loadStats();LEAD=!!r.lead;vwr(!!r.viewer);coachLoad();kpiLoad();
   var pend={};queue.forEach(function(q){if(q.tab===r.tab)pend[q.row]=q});
   leads=r.leads.map(function(l){var q=pend[l.row];if(q&&q.phone===l.phone){Object.assign(l,q.fields);delete l.nextRaw}return norm(l)});
   if(cur){var nc=byRow(cur.row);if(nc&&digits(nc.phone)===digits(cur.phone))cur=nc}
@@ -662,7 +664,7 @@ function render(){
  var sel=$('tabsel');
  if(tabs.length>1&&!adminHome){sel.style.display='';sel.innerHTML=tabs.map(function(t){return '<option'+(t===tabName?' selected':'')+'>'+esc(t)+'</option>'}).join('')}else sel.style.display='none';
  document.querySelectorAll('nav button').forEach(function(b){var r=b.dataset.tab==='report';b.style.display=adminHome?(r?'':'none'):(r&&!experts.length?'none':'')});if(tab==='report'&&!experts.length)tab='queue';
- var rbn=document.querySelector('nav button[data-tab="radar"]');if(rbn)rbn.style.display=(LEAD&&!adminHome&&!viewAs)?'':'none';if(tab==='radar'&&!(LEAD&&!viewAs))tab='queue';
+ var rbn=document.querySelector('nav button[data-tab="radar"]');if(rbn)rbn.style.display=(LEAD&&!adminHome&&!viewAs)?'':'none';if(tab==='radar'&&!(LEAD&&!viewAs))tab='queue';var kbn=document.querySelector('nav button[data-tab="kpi"]');if(kbn)kbn.style.display=(!adminHome&&!viewAs&&KP.ok)?'':'none';if(tab==='kpi'&&(adminHome||viewAs))tab='queue';
  document.querySelectorAll('nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.tab===tab)});
  var html='';
  if(tab==='queue'){
@@ -698,7 +700,9 @@ function render(){
   }
  }else if(tab==='report'){
   html+=admChips();
-  if(ADM==='coach')html+=coachAdmHtml();else if(ADM==='radar')html+=radarHtml();else if(ADM==='panel')html+=panelHtml();else{html+=repHtml();setTimeout(function(){repLoad()},0)}
+  if(ADM==='coach')html+=coachAdmHtml();else if(ADM==='radar')html+=radarHtml();else if(ADM==='kpi')html+=kpiHtml(true);else if(ADM==='panel')html+=panelHtml();else{html+=repHtml();setTimeout(function(){repLoad()},0)}
+ }else if(tab==='kpi'){
+  html+=kpiHtml();
  }else if(tab==='radar'){
   html+=radarHtml();
  }else{
@@ -868,7 +872,7 @@ function doLogin(){
   b.disabled=false;b.textContent='ورود';
   if(!r||!r.ok){code='';$('lerr').textContent=(r&&ERR[r.error])||'خطا در اتصال. دوباره امتحان کن.';return}
   sset('ca-code',code);tabName='';
-  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);LEAD=!!r.lead;vwr(!!r.viewer);coachLoad(true);
+  srv2=!!r.api2;expert=r.expert;tabName=r.tab;tabs=r.tabs;leads=r.leads.map(norm);experts=r.experts||[];sset('ca-experts',experts);LEAD=!!r.lead;vwr(!!r.viewer);coachLoad(true);kpiLoad(true);
   sset('ca-leads',leads);sset('ca-expert',expert);sset('ca-tab',tabName);render();loadStats(true);restoreDraft();if(!$('sheet').classList.contains('open'))resumeCall();
  }).catch(function(e){b.disabled=false;b.textContent='ورود';code='';$('lerr').textContent='اتصال برقرار نشد. اینترنت را چک کن.'});
 }
@@ -1216,6 +1220,75 @@ function repSave(blob,name){
  var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);toast('فایل آماده شد: '+name);
 }
 
+/* ===== عملکرد من (KPI تیم گرگان؛ فقط پیشرفت و فاصله تا پله‌ها، بدون مبلغ) ===== */
+var KP={d:null,busy:0,at:0,ok:null,m:''};
+function kpiLoad(force){if(DEMO||KP.busy||!code||(!force&&KP.at&&Date.now()-KP.at<600000))return;KP.busy=1;
+ api({action:'kpi'}).then(function(r){KP.busy=0;if(!r||!r.ok)return;KP.d=r.kpi;KP.ok=!!r.kpi;KP.at=Date.now();
+  var b=document.querySelector('nav button[data-tab="kpi"]');if(b&&!KP.ok)b.style.display='none';
+  if(tab==='kpi'||(tab==='report'&&ADM==='kpi'))softRender();else if(KP.ok&&b&&!experts.length&&!viewAs)b.style.display=''},function(){KP.busy=0})}
+function fa2(n,d){var x=Number(n)||0;x=d?x.toFixed(d):String(Math.round(x));return x.replace(/\d/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'[c]}).replace('.','٫')}
+function kStep(v,steps){var k=0;steps.forEach(function(s){if(v>=s-1e-9)k++});return k}
+function kBar(v,steps,max,unit,cls,lab){var p=function(x){return Math.max(0,Math.min(100,x/max*100))};
+ var h='<div class="kb"><div class="kb-f '+(cls||'')+'" style="width:'+p(v)+'%"></div>';
+ steps.forEach(function(s,i){h+='<i class="kb-m" style="right:'+p(s)+'%"><em>'+(lab||'پله '+fa2(i+1))+'<br>'+fa2(s,s%1?1:0)+unit+'</em></i>'});
+ return h+'</div>'}
+function kRow(m,ex){var r=(KP.d.rows||[]).filter(function(x){return x.m===m&&x.ex===ex})[0];return r||{p1:0,a1:0,p3:0,a3:0,gross:0,norm:0,net:0,done:0,prog:0,progG:0,asg:0,called:0,talk:0,why:0,uid:0}}
+function kTeam(m){var t={p1:0,a1:0,p3:0,a3:0,gross:0,norm:0,net:0,done:0,prog:0,progG:0,asg:0,called:0,talk:0,why:0,uid:0},n=0;(KP.d.rows||[]).forEach(function(r){if(r.m!==m)return;n++;Object.keys(t).forEach(function(k){t[k]+=Number(r[k])||0})});t.n=n;if(KP.d.team&&KP.d.team[m]&&!KP.d.all){t.p3=KP.d.team[m].p3;t.a3=KP.d.team[m].a3}return t}
+function kMonths(){var s={};(KP.d.rows||[]).forEach(function(r){s[r.m]=1});var a=Object.keys(s).sort().reverse();if(!a.length)a=[jfull(new Date()).slice(0,7)];if(!KP.m||a.indexOf(KP.m)<0)KP.m=a[0];return a}
+var JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+function kMName(m){var p=String(m).split('/');return (JM[(+p[1]||1)-1]||m)+' '+fa2(p[0])}
+function kNeed(pct,base,act){return Math.max(0,Math.ceil(pct/100*base-1e-9)-act)}
+function kpiCards(r,c,team){
+ var h='';
+ // بخش ۱
+ var p1=r.p1?r.a1/r.p1*100:0,s1=kStep(p1,c.s1),nx1=c.s1[s1];
+ h+='<div class="rp-card"><div class="rp-ch"><b>۱. فعال کردن غیرفعال‌ها</b><small>'+(s1?'پله‌ی '+fa2(s1)+' ✅':'هنوز به پله‌ی اول نرسیده')+'</small></div>';
+ h+='<div class="kv"><b>'+fa2(p1,1)+'٪</b><span>'+fa2(r.a1)+' نفر از '+fa2(r.p1)+' شماره‌ی غیرفعال فعال شدند</span></div>'+kBar(p1,c.s1,15,'٪');
+ h+='<div class="kn">'+(nx1!=null?(r.p1?'تا پله‌ی '+fa2(s1+1)+' ('+fa2(nx1)+'٪): <b>'+fa2(kNeed(nx1,r.p1,r.a1))+' نفر دیگر</b>':'هنوز شماره‌ی غیرفعالی در این ماه به تو سپرده نشده'):'به پله‌ی آخر رسیدی 👑 از ۱۵٪ به بالا پله‌ی عالی است')+'</div>';
+ if(r.p1&&r.p1<c.s1Min)h+='<div class="kh">هر منتور در ماه حداقل '+fa2(c.s1Min)+' شماره‌ی غیرفعال می‌گیرد؛ تا امروز '+fa2(r.p1)+' شماره رسیده.</div>';
+ h+='<div class="kh">«فعال شد» یعنی تا ۳۰ روز بعد از «صحبت شد»، حجم ۳۰ روزه‌اش به ۱٬۰۰۰ دلار برسد.</div></div>';
+ // بخش ۲
+ var net=r.net/1e6,s2=kStep(net,c.s2),nx2=c.s2[s2];
+ h+='<div class="rp-card"><div class="rp-ch"><b>۲. رشد حجم معاملات</b><small>'+(s2?'پله‌ی '+fa2(s2)+' ✅':'هنوز به پله‌ی اول نرسیده')+'</small></div>';
+ h+='<div class="kv"><b>'+fa2(net,2)+'</b><span>میلیون دلار رشد خالص · '+fa2(r.done)+' اکانت که ۳۰ روزشان کامل شده</span></div>'+kBar(net,c.s2,4.5,'M$','g');
+ h+='<div class="kn">'+(nx2!=null?'تا پله‌ی '+fa2(s2+1)+' ('+fa2(nx2,nx2%1?1:0)+' میلیون دلار): <b>'+fa2(Math.max(0,nx2-net),2)+' میلیون دلار دیگر</b>':'به پله‌ی آخر رسیدی 👑')+'</div>';
+ if(r.prog)h+='<div class="kh">در جریان: '+fa2(r.prog)+' اکانت که ۳۰ روزشان هنوز کامل نشده؛ رشد تا امروز حدود '+fa2(r.progG/1e6,2)+' میلیون دلار. با کامل شدن ۳۰ روز به عدد بالا اضافه می‌شوند.</div>';
+ if(r.done&&!r.norm)h+='<div class="kh">رشد عادی (کاربرهای هم‌اندازه‌ی بدون تماس) هنوز کم نشده؛ از ۳۰ روز بعد از شروع داده‌ی پنل محاسبه می‌شود.</div>';
+ h+='<div class="kh">اکانت‌هایی که در تب خودت در bitfa ro 2 ثبت می‌کنی؛ حجم ۳۰ روز بعد از ثبت منهای روز ثبت.</div></div>';
+ // بخش ۳
+ var useTeam=r.p3<c.s3Min&&team&&team.p3,p3=useTeam?team.a3/team.p3*100:(r.p3?r.a3/r.p3*100:0),s3=kStep(p3,c.s3),nx3=c.s3[s3];
+ h+='<div class="rp-card"><div class="rp-ch"><b>۳. برگشت اخراجی‌ها</b><small>'+(s3?'پله‌ی '+fa2(s3)+' ✅':'هنوز به پله‌ی اول نرسیده')+'</small></div>';
+ h+='<div class="kv"><b>'+fa2(p3,1)+'٪</b><span>'+fa2(r.a3)+' نفر از '+fa2(r.p3)+' اخراجی برگشتند'+(useTeam?' · درصد کل تیم':'')+'</span></div>'+kBar(p3,c.s3,25,'٪','b');
+ h+='<div class="kn">'+(nx3!=null?(r.p3?'تا پله‌ی '+fa2(s3+1)+' ('+fa2(nx3)+'٪): <b>'+fa2(kNeed(nx3,r.p3,r.a3))+' نفر دیگر</b>':'هنوز اخراجی‌ای در این ماه به تو سپرده نشده'):'به پله‌ی آخر رسیدی 👑')+'</div>';
+ if(useTeam)h+='<div class="kh">کمتر از '+fa2(c.s3Min)+' اخراجی در ماه گرفتی؛ طبق KPI درصد کل تیم برای تو حساب می‌شود.</div>';
+ h+='<div class="kh">برگشت = از مسیر ربات به کانال برگردد و تا ۳۰ روز بعد یک معامله‌ی فیوچرز بزند. «صحبت شد» باید قبلش ثبت شده باشد.</div></div>';
+ // ثبت کامل و UID
+ var cp=r.asg?r.called/r.asg*100:0,wp=r.talk?r.why/r.talk*100:0;
+ h+='<div class="rp-card"><div class="rp-ch"><b>ثبت کامل و UID جدید</b><small>شرط پله‌ی عالی: هر دو ≥ '+fa2(c.reg)+'٪</small></div>';
+ h+='<div class="kv"><b>'+fa2(cp)+'٪</b><span>تماس با لیست این ماه ('+fa2(r.called)+' از '+fa2(r.asg)+')</span></div>'+kBar(cp,[c.reg],100,'٪','','حد لازم');
+ h+='<div class="kv"><b>'+fa2(wp)+'٪</b><span>صحبت‌هایی که دلیل عدم فعالیت دارند ('+fa2(r.why)+' از '+fa2(r.talk)+')</span></div>'+kBar(wp,[c.reg],100,'٪','','حد لازم');
+ h+='<div class="kv"><b>'+fa2(r.uid)+'</b><span>UID جدید از شیت ۱۰۰۰ تتری</span></div></div>';
+ return h}
+function kpiHtml(admin){kpiLoad();
+ if(!KP.d)return '<div class="empty">'+(KP.ok===false?'این صفحه برای تیم منتورینگ گرگان است.':'در حال خواندن عملکرد…')+'</div>';
+ var c=KP.d.cfg,ms=kMonths(),m=KP.m,team=kTeam(m);
+ var h='<div class="rp-card"><div class="rp-ch"><b>📈 '+(admin||KP.d.all&&!KP.d.me?'KPI تیم گرگان':'عملکرد من')+'</b><small>'+(c.trial?'آزمایشی · از بهمن رسمی':'')+'</small></div>';
+ h+='<div class="chips">'+ms.map(function(x){return '<button class="chip" data-km="'+x+'" aria-pressed="'+(x===m)+'">'+kMName(x)+'</button>'}).join('')+'</div>';
+ h+='<div class="rp-sub">هر بخش پله دارد؛ ببین کجایی و تا پله‌ی بعد چقدر مانده. عددها هر روز بعد از رسیدن داده‌ی پنل به‌روز می‌شوند'+(KP.d.last&&KP.d.last.day?' (آخرین: '+esc(KP.d.last.day)+')':'')+'.</div></div>';
+ var me=KP.d.me,isMember=(KP.d.rows||[]).some(function(r){return r.ex===me})||!KP.d.all;
+ if(!admin&&isMember&&me!==c.lead)h+=kpiCards(kRow(m,me),c,team);
+ if(KP.d.all){
+  if(!admin&&me===c.lead)h+='<div class="sec">نتیجه‌ی کل تیم (سرپرست با همین پله‌ها روی کل تیم سنجیده می‌شود)</div>'+kpiCards(team,c,null);
+  var names=[];(KP.d.rows||[]).forEach(function(r){if(r.m===m&&names.indexOf(r.ex)<0)names.push(r.ex)});
+  h+='<div class="rp-card"><div class="rp-ch"><b>همه‌ی منتورها · '+kMName(m)+'</b></div><div class="kt"><div class="kt-h"><span>منتور</span><span>غیرفعال‌ها</span><span>رشد خالص</span><span>اخراجی</span><span>تماس با لیست</span></div>';
+  names.concat(['کل تیم']).forEach(function(n){var r=n==='کل تیم'?team:kRow(m,n),p1=r.p1?r.a1/r.p1*100:0,p3=r.p3?r.a3/r.p3*100:0,net=r.net/1e6,cp=r.asg?r.called/r.asg*100:0;
+   h+='<div'+(n==='کل تیم'?' class="kt-t"':'')+'><span>'+esc(n)+'</span><span>'+fa2(p1,1)+'٪ <small>پ'+fa2(kStep(p1,c.s1))+'</small></span><span>'+fa2(net,2)+'M$ <small>پ'+fa2(kStep(net,c.s2))+'</small></span><span>'+fa2(p3,1)+'٪ <small>پ'+fa2(kStep(p3,c.s3))+'</small></span><span>'+fa2(cp)+'٪</span></div>'});
+  h+='</div><div class="kh">«پ۲» یعنی پله‌ی دوم. بدون مبلغ؛ فقط جای هر نفر روی پله‌ها.</div></div>';
+  if(admin){var sel=KP.sel||names[0];if(sel){h+='<div class="sec">جزئیات '+esc(sel)+'</div><div class="chips">'+names.map(function(n){return '<button class="chip" data-kx="'+esc(n)+'" aria-pressed="'+(n===sel)+'">'+esc(n)+'</button>'}).join('')+'</div>'+kpiCards(kRow(m,sel),c,team)}}
+ }
+ return h}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-km],[data-kx]');if(!b)return;if(b.dataset.km)KP.m=b.dataset.km;if(b.dataset.kx)KP.sel=b.dataset.kx;softRender()});
+
 /* ===== مربی تماس، رادار ریزش، داده پنل ===== */
 /* ناظر (فقط مشاهده): کنترل‌های ثبت و تغییر بسته می‌شوند؛ سرور هم رد می‌کند */
 function vwr(v){document.body.classList.toggle('viewer',!!v);if(v&&ADM==='panel')ADM='rep'}
@@ -1247,7 +1320,7 @@ function coachBox(){var s=COACHSEL;if(!s)return '';var a=s.a;
  return h+'</details>'}
 
 /* --- صفحه‌های مدیر --- */
-function admChips(){return '<div class="chips adm">'+[['rep','📊 گزارش'],['coach','🎯 مربی تماس'],['radar','📡 رادار ریزش'],['panel','🔌 داده پنل']].map(function(x){return '<button class="chip" data-adm="'+x[0]+'" aria-pressed="'+(ADM===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function admChips(){return '<div class="chips adm">'+[['rep','📊 گزارش'],['coach','🎯 مربی تماس'],['radar','📡 رادار ریزش'],['kpi','📈 KPI تیم'],['panel','🔌 داده پنل']].map(function(x){return '<button class="chip" data-adm="'+x[0]+'" aria-pressed="'+(ADM===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function coachAdmHtml(){coachLoad(!CST.stats);
  if(!COACH.angles.length)return '<div class="empty">در حال خواندن زاویه‌ها…</div>';
  var st=CST.stats||{},by={},ord=[];COACH.angles.forEach(function(a){if(!by[a.reason]){by[a.reason]=[];ord.push(a.reason)}by[a.reason].push(a)});
